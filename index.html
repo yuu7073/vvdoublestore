@@ -61,7 +61,7 @@ body{background:var(--bg);color:var(--text);}
 .logout-btn{padding:7px 14px;border:1px solid #f5c1c1;border-radius:8px;background:var(--surface);color:#cc4444;font-size:13px;cursor:pointer;font-family:inherit;}
 
 /* ── MAIN TABS ── */
-.main-view-tabs{display:flex;gap:0;border:1px solid var(--border2);border-radius:8px;overflow:hidden;margin-bottom:1.25rem;}
+.main-view-tabs{display:flex;gap:0;border:1px solid var(--border2);border-radius:8px;overflow:hidden;margin-bottom:1.25rem;flex-wrap:wrap;}
 .mvt-btn{padding:7px 18px;font-size:13px;cursor:pointer;border:none;background:transparent;color:var(--muted);flex:1;text-align:center;}
 .mvt-btn.active{background:var(--bg2);color:var(--text);font-weight:500;}
 
@@ -338,6 +338,7 @@ input:checked+.slider:before{transform:translateX(18px);}
       <button class="mvt-btn active" id="tab-dash" onclick="switchMainTab('dash')">📊 總覽儀表板</button>
       <button class="mvt-btn" id="tab-kanban" onclick="switchMainTab('kanban')">看板</button>
       <button class="mvt-btn" id="tab-list" onclick="switchMainTab('list')">清單</button>
+      <button class="mvt-btn" id="tab-sticky" onclick="switchMainTab('sticky')">🗒 便利貼</button>
     </div>
 
     <!-- DASHBOARD TAB -->
@@ -381,6 +382,18 @@ input:checked+.slider:before{transform:translateX(18px);}
         <div class="list-header"><span>任務名稱</span><span>類型</span><span>門市</span><span>狀態</span><span>指派人員</span><span>截止日</span><span>優先度</span></div>
         <div id="listBody"></div>
       </div>
+    </div>
+
+    <!-- STICKY TAB -->
+    <div id="stickyView" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+        <div style="font-size:13px;color:var(--muted)">所有便利貼一覽，可新增、隱藏、刪除</div>
+        <div style="display:flex;gap:8px">
+          <button class="admin-btn" onclick="toggleCompose()">🗒 新增便利貼</button>
+          <button class="admin-btn" onclick="realignStickies()">⇥ 重新對齊</button>
+        </div>
+      </div>
+      <div id="stickyPageGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;"></div>
     </div>
   </div>
 </div>
@@ -549,7 +562,7 @@ input:checked+.slider:before{transform:translateX(18px);}
 <!-- STICKY PANEL -->
 <div class="sticky-panel" id="stickyPanel">
   <div class="sinbox" id="stickyInbox">
-    <div class="sibtitle">📌 便利貼收件匣</div>
+    <div class="sibtitle">📌 所有便利貼</div>
     <div id="inboxList"></div>
   </div>
   <div class="scompose" id="stickyCompose">
@@ -561,9 +574,10 @@ input:checked+.slider:before{transform:translateX(18px);}
       <button class="sbtn-post" onclick="postSticky()">貼上</button>
     </div>
   </div>
-  <div style="display:flex;gap:8px;">
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="sfab" onclick="toggleInbox()">📋 便利貼 <span id="stickyCount">0</span></button>
     <button class="sfab" onclick="toggleCompose()">🗒 新增便利貼</button>
+    <button class="sfab" onclick="realignStickies()" title="重新對齊成一直線">⇥ 對齊</button>
   </div>
 </div>
 
@@ -1056,13 +1070,14 @@ function checkDeadlines(){
 
 /* ── MAIN TAB SWITCH ── */
 window.switchMainTab = tab=>{
-  ['dash','kanban','list'].forEach(t=>{
+  ['dash','kanban','list','sticky'].forEach(t=>{
     document.getElementById(t+'View').style.display=t===tab?'':'none';
     document.getElementById('tab-'+t).classList.toggle('active',t===tab);
   });
   if(tab==='kanban'){renderFilterBar('filterBarKanban');renderKanban();}
   if(tab==='list'){renderFilterBar('filterBarList');renderList();}
   if(tab==='dash'){renderDashboard();}
+  if(tab==='sticky'){renderStickyPage();}
 };
 
 /* ── ADMIN RENDER ── */
@@ -1244,6 +1259,7 @@ function listenStickies() {
       .forEach(([id, s]) => renderStickyEl(id, s));
     updateStickyCount();
     renderInbox();
+    if (document.getElementById('stickyView')?.style.display !== 'none') renderStickyPage();
   }, () => {});
 }
 
@@ -1328,6 +1344,52 @@ function renderInbox() {
 window.restoreSticky = async id => {
   await fbUpdate(DB_ROOT+'/stickies/'+id, {hidden:false});
 };
+
+window.realignStickies = () => {
+  window.stickyUserMoved = {};
+  const items = Object.entries(stickies)
+    .filter(([,s]) => !s.hidden)
+    .sort(([,a],[,b]) => a.createdAt - b.createdAt);
+  const GAP = 12;
+  let currentY = 100;
+  items.forEach(([id]) => {
+    const el = document.getElementById('sf-'+id);
+    if (!el) return;
+    el.style.transition = 'left .4s cubic-bezier(.4,0,.2,1), top .4s cubic-bezier(.4,0,.2,1)';
+    el.style.left = '28px';
+    el.style.top  = currentY + 'px';
+    currentY += el.offsetHeight + GAP;
+    setTimeout(() => { el.style.transition = ''; }, 450);
+  });
+  showToast('便利貼已對齊');
+};
+
+function renderStickyPage() {
+  const grid = document.getElementById('stickyPageGrid');
+  if (!grid) return;
+  const all = Object.entries(stickies).sort(([,a],[,b]) => b.createdAt - a.createdAt);
+  if (!all.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;font-size:13px;color:var(--muted)">還沒有便利貼，點「新增便利貼」開始使用</div>';
+    return;
+  }
+  grid.innerHTML = all.map(([id,s]) => {
+    const timeStr = new Date(s.createdAt).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<div class="${s.color||'sy'}" style="border-radius:10px;padding:12px;${s.hidden?'opacity:.45':''}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:11px;font-weight:600;opacity:.7">${s.author||'匿名'}</span>
+        ${s.hidden?'<span style="font-size:10px;opacity:.5">已隱藏</span>':''}
+      </div>
+      <div style="font-size:12px;line-height:1.6;word-break:break-word;margin-bottom:8px">${s.text.replace(/\n/g,'<br>')}</div>
+      <div style="font-size:10px;opacity:.4;margin-bottom:8px">${timeStr}</div>
+      <div style="display:flex;gap:8px">
+        ${s.hidden
+          ? `<button onclick="restoreSticky('${id}')" style="font-size:11px;background:none;border:1px solid currentColor;border-radius:6px;padding:2px 8px;cursor:pointer;opacity:.6">📌 釘回</button>`
+          : `<button onclick="hideSticky('${id}')" style="font-size:11px;background:none;border:1px solid currentColor;border-radius:6px;padding:2px 8px;cursor:pointer;opacity:.6">隱藏</button>`}
+        <button onclick="deleteSticky('${id}');renderStickyPage()" style="font-size:11px;background:none;border:1px solid currentColor;border-radius:6px;padding:2px 8px;cursor:pointer;opacity:.6">🗑 刪除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
 
 /* ── INIT ── */
 async function initApp(){
