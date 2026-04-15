@@ -216,6 +216,48 @@ input:checked+.slider:before{transform:translateX(18px);}
 .tcp-swatch:hover{transform:scale(1.15);}
 .tcp-swatch.sel{border-color:var(--text);}
 
+/* ── STICKY NOTES ── */
+.sticky-layer{position:fixed;inset:0;pointer-events:none;z-index:50;}
+.sticky-float{position:absolute;pointer-events:all;width:200px;border-radius:10px;padding:10px 12px 12px;box-shadow:0 4px 18px rgba(0,0,0,.16);cursor:grab;user-select:none;transition:box-shadow .15s;}
+.sticky-float:active{cursor:grabbing;box-shadow:0 8px 28px rgba(0,0,0,.22);}
+.sticky-float:hover{box-shadow:0 6px 22px rgba(0,0,0,.2);}
+.sf-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.sf-author{font-size:11px;font-weight:600;opacity:.7;}
+.sf-close{font-size:15px;cursor:pointer;opacity:.45;background:none;border:none;padding:0;line-height:1;}
+.sf-close:hover{opacity:1;}
+.sf-body{font-size:12px;line-height:1.55;word-break:break-word;}
+.sf-time{font-size:10px;opacity:.4;margin-top:6px;}
+.sy{background:#FFF9C4;color:#5a5000;}
+.sp{background:#FFD6E7;color:#6b1a35;}
+.sm{background:#C8F7E4;color:#0a4a30;}
+.sl{background:#E2D9F3;color:#3a2568;}
+.so{background:#FFE5D0;color:#6b3010;}
+.sticky-panel{position:fixed;bottom:24px;left:24px;z-index:60;display:none;flex-direction:column;gap:8px;align-items:flex-start;}
+.sfab{padding:7px 14px;background:var(--surface);border:1px solid var(--border2);border-radius:99px;font-size:13px;cursor:pointer;font-family:inherit;box-shadow:0 2px 10px var(--shadow);display:flex;align-items:center;gap:5px;color:var(--text2);}
+.sfab:hover{border-color:var(--accent);color:var(--accent);}
+.scompose{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:12px;width:220px;box-shadow:0 4px 20px var(--shadow);display:none;}
+.scompose.open{display:block;}
+.scompose textarea{width:100%;border:1.5px solid var(--border2);border-radius:6px;padding:6px 8px;font-size:12px;font-family:inherit;outline:none;background:var(--surface);color:var(--text);margin-bottom:6px;min-height:52px;resize:vertical;}
+.scompose textarea:focus{border-color:var(--accent);}
+.scompose select{width:100%;border:1.5px solid var(--border2);border-radius:6px;padding:6px 8px;font-size:12px;font-family:inherit;outline:none;background:var(--surface);color:var(--text);margin-bottom:6px;cursor:pointer;}
+.scr{display:flex;gap:6px;margin-bottom:8px;}
+.scb{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .12s;}
+.scb:hover,.scb.sel{transform:scale(1.2);border-color:var(--text);}
+.scompose-btns{display:flex;gap:6px;}
+.scompose-btns button{flex:1;padding:6px;font-size:12px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;font-weight:500;}
+.sbtn-post{background:var(--accent);color:#fff;}
+.sbtn-cancel{background:var(--bg2);color:var(--muted);}
+.sinbox{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:10px;width:240px;box-shadow:0 4px 20px var(--shadow);display:none;max-height:340px;overflow-y:auto;}
+.sinbox.open{display:block;}
+.sibtitle{font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--border);}
+.sib-item{border-radius:8px;padding:8px 10px;margin-bottom:7px;font-size:12px;}
+.sib-auth{font-size:11px;font-weight:600;opacity:.7;}
+.sib-text{margin:4px 0;line-height:1.5;word-break:break-word;}
+.sib-time{font-size:10px;opacity:.45;}
+.sib-act{display:flex;gap:6px;margin-top:5px;}
+.sib-act button{font-size:10px;background:none;border:none;cursor:pointer;opacity:.5;padding:0;}
+.sib-act button:hover{opacity:1;}
+
 /* ── TOAST ── */
 .toast{position:fixed;bottom:24px;right:24px;z-index:500;background:#1a1a1a;color:#fff;font-size:13px;padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;}
 .toast.show{opacity:1;}
@@ -498,6 +540,30 @@ input:checked+.slider:before{transform:translateX(18px);}
       <button class="cal-nbtn" onclick="calNext()">›</button>
     </div>
     <div class="cal-grid" id="calGrid"></div>
+  </div>
+</div>
+
+<!-- STICKY LAYER -->
+<div class="sticky-layer" id="stickyLayer"></div>
+
+<!-- STICKY PANEL -->
+<div class="sticky-panel" id="stickyPanel">
+  <div class="sinbox" id="stickyInbox">
+    <div class="sibtitle">📌 便利貼收件匣</div>
+    <div id="inboxList"></div>
+  </div>
+  <div class="scompose" id="stickyCompose">
+    <select id="stickyAuthorSel"></select>
+    <textarea id="stickyText" placeholder="便利貼內容..."></textarea>
+    <div class="scr" id="stickyColorRow"></div>
+    <div class="scompose-btns">
+      <button class="sbtn-cancel" onclick="toggleCompose()">取消</button>
+      <button class="sbtn-post" onclick="postSticky()">貼上</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="sfab" onclick="toggleInbox()">📋 便利貼 <span id="stickyCount">0</span></button>
+    <button class="sfab" onclick="toggleCompose()">🗒 新增便利貼</button>
   </div>
 </div>
 
@@ -939,7 +1005,7 @@ function renderDashboard(){
     {icon:'📋',label:'全部任務',val:all.length,sub:`待處理 ${todo.length}`,cls:''},
     {icon:'🔄',label:'進行中',val:wip.length,sub:`佔全部 ${all.length?Math.round(wip.length/all.length*100):0}%`,cls:'dc-accent'},
     {icon:'🔴',label:'高優先度（未完成）',val:urgent.length,sub:urgent.length>0?'需優先處理':'無緊急任務',cls:urgent.length>0?'dc-danger':'dc-success'},
-    {icon:'✅',label:'已完成',val:done.length,sub:`完成率 ${all.length?Math.round(done.length/all.length*100):0}%`,cls:'dc-success'},
+    {icon:'✅',label:'已完成',val:done.length,sub:`進行中 ${wip.length} 件`,cls:'dc-success'},
   ].map(s=>`<div class="dash-card"><div class="dc-label">${s.icon} ${s.label}</div><div class="dc-num ${s.cls}">${s.val}</div><div class="dc-sub">${s.sub}</div></div>`).join('');
 
   // overdue
@@ -1110,6 +1176,159 @@ window.closeOv = id=>document.getElementById(id).classList.remove('open');
 window.openOv  = id=>document.getElementById(id).classList.add('open');
 window.showToast = msg=>{const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);};
 
+/* ── STICKY NOTES ── */
+const SC = ['sy','sp','sm','sl','so'];
+const SH = ['#FFF9C4','#FFD6E7','#C8F7E4','#E2D9F3','#FFE5D0'];
+let selSC = 0;
+let stickies = {};
+let stickyRenderIdx = 0;
+window.stickyUserMoved = {};
+
+function buildStickyColorRow() {
+  document.getElementById('stickyColorRow').innerHTML = SC.map((c,i) =>
+    `<div class="scb ${i===selSC?'sel':''}" data-si="${i}" style="background:${SH[i]}"></div>`
+  ).join('');
+}
+document.addEventListener('click', e => {
+  const sb = e.target.closest('.scb');
+  if (sb && sb.dataset.si !== undefined) { selSC=parseInt(sb.dataset.si); buildStickyColorRow(); }
+});
+
+function buildStickyAuthorSelect() {
+  const sel = document.getElementById('stickyAuthorSel');
+  if (!sel) return;
+  sel.innerHTML = `<option value="">— 選擇名字 —</option>` + members.map(m=>`<option value="${m}">${m}</option>`).join('');
+}
+
+window.toggleCompose = () => {
+  const c = document.getElementById('stickyCompose');
+  c.classList.toggle('open');
+  if (c.classList.contains('open')) {
+    document.getElementById('stickyInbox').classList.remove('open');
+    document.getElementById('stickyText').focus();
+    buildStickyAuthorSelect();
+  }
+};
+
+window.toggleInbox = () => {
+  const inbox = document.getElementById('stickyInbox');
+  inbox.classList.toggle('open');
+  if (inbox.classList.contains('open')) {
+    document.getElementById('stickyCompose').classList.remove('open');
+    renderInbox();
+  }
+};
+
+window.postSticky = async () => {
+  const text = document.getElementById('stickyText').value.trim();
+  if (!text) { showToast('請填寫便利貼內容'); return; }
+  const author = document.getElementById('stickyAuthorSel').value || '匿名';
+  const newRef = push(teamRef('stickies'));
+  const data = { text, color: SC[selSC], author, createdAt: Date.now(), hidden: false };
+  await set(newRef, data);
+  document.getElementById('stickyText').value = '';
+  document.getElementById('stickyCompose').classList.remove('open');
+  showToast('便利貼已貼上');
+};
+
+function listenStickies() {
+  onValue(teamRef('stickies'), snap => {
+    stickies = snap.val() || {};
+    stickyRenderIdx = 0;
+    const layer = document.getElementById('stickyLayer');
+    if (layer) layer.innerHTML = '';
+    window.stickyUserMoved = {};
+    Object.entries(stickies)
+      .filter(([,s]) => !s.hidden)
+      .sort(([,a],[,b]) => a.createdAt - b.createdAt)
+      .forEach(([id, s]) => renderStickyEl(id, s));
+    updateStickyCount();
+    renderInbox();
+  }, () => {});
+}
+
+function updateStickyCount() {
+  const n = Object.values(stickies).filter(s=>!s.hidden).length;
+  const el = document.getElementById('stickyCount');
+  if (el) el.textContent = n;
+}
+
+function renderStickyEl(id, s) {
+  const layer = document.getElementById('stickyLayer');
+  if (!layer || document.getElementById('sf-'+id)) return;
+  const el = document.createElement('div');
+  el.className = 'sticky-float ' + (s.color || 'sy');
+  el.id = 'sf-' + id;
+  const pos = getStickyPos(stickyRenderIdx++);
+  el.style.left = pos.x + 'px';
+  el.style.top  = pos.y + 'px';
+  el.style.zIndex = 51;
+  const timeStr = new Date(s.createdAt).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  el.innerHTML = `<div class="sf-header"><span class="sf-author">${s.author||'匿名'}</span><button class="sf-close" onclick="hideSticky('${id}')">×</button></div><div class="sf-body">${s.text.replace(/\n/g,'<br>')}</div><div class="sf-time">${timeStr}</div>`;
+  makeDraggable(el, id);
+  layer.appendChild(el);
+}
+
+function getStickyPos(idx) {
+  return { x: 28, y: 100 + idx * 185 };
+}
+
+function makeDraggable(el, id) {
+  let startX, startY, startL, startT, moved = false;
+  el.addEventListener('mousedown', e => {
+    if (e.target.classList.contains('sf-close')) return;
+    startX = e.clientX; startY = e.clientY;
+    startL = parseInt(el.style.left)||0; startT = parseInt(el.style.top)||0;
+    moved = false;
+    const onMove = ev => {
+      const dx = ev.clientX-startX, dy = ev.clientY-startY;
+      if (Math.abs(dx)>3 || Math.abs(dy)>3) moved = true;
+      el.style.left = (startL+dx) + 'px';
+      el.style.top  = (startT+dy) + 'px';
+      window.stickyUserMoved[id] = true;
+    };
+    const onUp = () => { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+}
+
+window.hideSticky = async id => {
+  await fbUpdate(DB_ROOT+'/stickies/'+id, {hidden:true});
+  const el = document.getElementById('sf-'+id);
+  if (el) el.remove();
+  updateStickyCount();
+};
+
+window.deleteSticky = async id => {
+  await fbRemove(DB_ROOT+'/stickies/'+id);
+  const el = document.getElementById('sf-'+id);
+  if (el) el.remove();
+};
+
+function renderInbox() {
+  const list = document.getElementById('inboxList');
+  if (!list) return;
+  const all = Object.entries(stickies).sort(([,a],[,b]) => b.createdAt - a.createdAt);
+  if (!all.length) { list.innerHTML = '<div class="sib-empty" style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0">還沒有便利貼</div>'; return; }
+  list.innerHTML = all.map(([id,s]) => {
+    const timeStr = new Date(s.createdAt).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<div class="sib-item ${s.color||'sy'}" style="${s.hidden?'opacity:.5':''}">
+      <div class="sib-auth">${s.author||'匿名'} ${s.hidden?'<span style="font-size:10px;opacity:.5">（已隱藏）</span>':''}</div>
+      <div class="sib-text">${s.text.replace(/\n/g,'<br>')}</div>
+      <div class="sib-time">${timeStr}</div>
+      <div class="sib-act">
+        ${s.hidden?`<button onclick="restoreSticky('${id}')">📌 釘回</button>`:`<button onclick="hideSticky('${id}')">隱藏</button>`}
+        <button onclick="deleteSticky('${id}')">🗑 刪除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.restoreSticky = async id => {
+  await fbUpdate(DB_ROOT+'/stickies/'+id, {hidden:false});
+};
+
 /* ── INIT ── */
 async function initApp(){
   const savedTheme=localStorage.getItem('vvd_store_theme')||'light';
@@ -1122,6 +1341,10 @@ async function initApp(){
     showToast('連線失敗，請檢查網路');
   }
   document.getElementById('mainPage').classList.add('active');
+  document.getElementById('stickyPanel').style.display = 'flex';
+  buildStickyColorRow();
+  buildStickyAuthorSelect();
+  listenStickies();
   populateTagSelect(); populateAssigneeSelect(); populateStoreSelect();
   renderFilterBar('filterBar'); renderFilterBar('filterBarKanban'); renderFilterBar('filterBarList');
   renderCountdowns(); calRender(); renderDashboard();
