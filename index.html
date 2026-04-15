@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23185FA5'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='44' font-weight='700' fill='%23ffffff' text-anchor='middle'%3E門市%3C/text%3E%3C/svg%3E">
+<title>VV DOUBLE 門市專案管理</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;min-height:100vh;transition:background .3s,color .3s;}
+body.theme-light{--bg:#F5F8FF;--bg2:#edf1f9;--bg3:#fafbff;--surface:#fff;--border:#e2e8f0;--border2:#cbd5e1;--muted:#94a3b8;--text:#1e293b;--text2:#475569;--accent:#185FA5;--accent-h:#0c447c;--accent-border:#85B7EB;--chip-active-bg:#E6F1FB;--chip-active-c:#185FA5;--col-bg:#edf1f9;--shadow:rgba(0,0,0,.07);}
+body.theme-dark{--bg:#0f1117;--bg2:#1a1d26;--bg3:#13151e;--surface:#1e2130;--border:#2d3348;--border2:#3d4460;--muted:#64748b;--text:#e2e8f0;--text2:#94a3b8;--accent:#378ADD;--accent-h:#185FA5;--accent-border:#185FA5;--chip-active-bg:#0c2040;--chip-active-c:#85B7EB;--col-bg:#1a1d26;--shadow:rgba(0,0,0,.3);}
+body{background:var(--bg);color:var(--text);}
+
+/* ── LOGIN ── */
+.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 36px;width:340px;box-shadow:0 8px 32px var(--shadow);text-align:center;}
+.login-logo{font-size:28px;font-weight:700;color:var(--accent);letter-spacing:.04em;margin-bottom:4px;}
+.login-sub{font-size:13px;color:var(--muted);margin-bottom:28px;}
+.login-label{font-size:12px;color:var(--text2);text-align:left;margin-bottom:6px;display:block;}
+.login-input{width:100%;padding:11px 14px;border:1px solid var(--border2);border-radius:10px;font-size:14px;background:var(--surface);color:var(--text);font-family:inherit;outline:none;margin-bottom:12px;}
+.login-input:focus{border-color:var(--accent);}
+.login-btn{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s;}
+.login-btn:hover{background:var(--accent-h);}
+.login-err{font-size:12px;color:#E24B4A;margin-bottom:10px;min-height:18px;}
+.login-remember{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);margin-bottom:16px;text-align:left;}
+
+/* ── PAGE SYSTEM ── */
+.page{display:none;min-height:100vh;}
+.page.active{display:block;}
+
+/* ── SYNC ── */
+.sync-bar{height:3px;background:var(--bg2);position:relative;overflow:hidden;}
+.sync-bar::after{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:var(--accent);border-radius:2px;animation:none;}
+.sync-bar.syncing::after{animation:syncAnim 1s ease-in-out infinite;}
+@keyframes syncAnim{0%{left:-60%;}100%{left:100%;}}
+.sync-status{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:500;background:var(--surface);border:1px solid var(--border2);border-radius:99px;padding:5px 14px;font-size:12px;color:var(--muted);box-shadow:0 2px 12px var(--shadow);display:flex;align-items:center;gap:6px;transition:opacity .3s;pointer-events:none;}
+.sync-status.hidden{opacity:0;}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#ccc;flex-shrink:0;}
+.sync-dot.online{background:#1D9E75;}.sync-dot.syncing{background:#EF9F27;animation:pulse .8s infinite;}.sync-dot.offline{background:#E24B4A;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+/* ── TOPBAR ── */
+.pm-root{max-width:1400px;margin:0 auto;padding:0 20px 40px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px;gap:12px;flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:8px;}
+.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+.brand-name{font-size:17px;font-weight:700;color:var(--text);letter-spacing:.04em;}
+.brand-sub{font-size:12px;color:var(--muted);padding:2px 8px;border:1px solid var(--border2);border-radius:99px;}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.theme-switcher{display:flex;gap:6px;align-items:center;}
+.theme-btn{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .15s,border-color .15s;}
+.theme-btn:hover{transform:scale(1.15);}
+.theme-btn.active{border-color:var(--text);}
+.tb-light{background:linear-gradient(135deg,#F5F8FF,#185FA5);}
+.tb-dark{background:linear-gradient(135deg,#0f1117,#378ADD);}
+.add-btn{padding:8px 16px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+.add-btn:hover{background:var(--accent-h);}
+.admin-btn{padding:7px 14px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit;}
+.admin-btn:hover{border-color:var(--accent);color:var(--accent);}
+.logout-btn{padding:7px 14px;border:1px solid #f5c1c1;border-radius:8px;background:var(--surface);color:#cc4444;font-size:13px;cursor:pointer;font-family:inherit;}
+
+/* ── MAIN TABS ── */
+.main-view-tabs{display:flex;gap:0;border:1px solid var(--border2);border-radius:8px;overflow:hidden;margin-bottom:1.25rem;}
+.mvt-btn{padding:7px 18px;font-size:13px;cursor:pointer;border:none;background:transparent;color:var(--muted);flex:1;text-align:center;}
+.mvt-btn.active{background:var(--bg2);color:var(--text);font-weight:500;}
+
+/* ── COUNTDOWN ── */
+.countdown-strip{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.cd-chip{padding:6px 12px;border-radius:99px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;border:1px solid;}
+.cd-chip.green{background:#E1F5EE;color:#0F6E56;border-color:#5DCAA5;}
+.cd-chip.orange{background:#FAEEDA;color:#854F0B;border-color:#EF9F27;}
+.cd-chip.red{background:#FCEBEB;color:#A32D2D;border-color:#E24B4A;}
+.cd-remove{background:none;border:none;cursor:pointer;opacity:.5;font-size:14px;padding:0 2px;}
+
+/* ── STATS ── */
+.dash-grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:1rem;}
+.dash-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:1rem;}
+.dash-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:1rem;}
+@media(max-width:900px){.dash-grid-4{grid-template-columns:1fr 1fr;}.dash-grid-3{grid-template-columns:1fr 1fr;}}
+@media(max-width:500px){.dash-grid-4,.dash-grid-3,.dash-grid-2{grid-template-columns:1fr;}}
+.dash-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;}
+.dc-label{font-size:11px;color:var(--muted);margin-bottom:4px;}
+.dc-num{font-size:26px;font-weight:700;color:var(--text);line-height:1;}
+.dc-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+.dc-accent{color:var(--accent);}
+.dc-danger{color:#E24B4A;}
+.dc-success{color:#1D9E75;}
+.dc-warn{color:#EF9F27;}
+.dash-section-title{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;}
+
+/* ── FILTER ── */
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+.filter-chip{padding:5px 12px;border-radius:99px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-size:12px;cursor:pointer;font-family:inherit;}
+.filter-chip.active{background:var(--chip-active-bg);color:var(--chip-active-c);border-color:var(--accent-border);}
+.store-filter{padding:5px 10px;border-radius:99px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-size:12px;cursor:pointer;font-family:inherit;outline:none;}
+
+/* ── KANBAN ── */
+.kanban{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:14px;overflow-x:auto;}
+.col{background:var(--col-bg);border-radius:12px;padding:12px;min-height:200px;}
+.col-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.col-title{font-size:13px;font-weight:600;color:var(--text2);}
+.col-count{font-size:11px;background:var(--border);color:var(--muted);border-radius:99px;padding:1px 7px;}
+.empty-col{font-size:12px;color:var(--muted);text-align:center;padding:20px 0;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,transform .1s;}
+.card:hover{border-color:var(--accent-border);transform:translateY(-1px);}
+.card.ph{border-left:3px solid #E24B4A;}
+.card.pm{border-left:3px solid #EF9F27;}
+.card-top{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;}
+.ctag{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:500;}
+.store-badge{font-size:10px;padding:2px 7px;border-radius:99px;background:#E6F1FB;color:#185FA5;font-weight:500;}
+.ubadge{font-size:10px;padding:1px 6px;border-radius:99px;background:#FCEBEB;color:#A32D2D;font-weight:700;}
+.card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:5px;line-height:1.4;}
+.card-assignee{font-size:11px;color:var(--muted);margin-bottom:4px;}
+.card-meta{font-size:11px;color:var(--muted);margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.card-footer{display:flex;align-items:center;justify-content:space-between;}
+.card-date{font-size:11px;color:var(--muted);}
+.card-actions{display:flex;align-items:center;gap:4px;}
+.qs-btn{background:none;border:1px solid var(--border2);border-radius:4px;padding:1px 5px;font-size:11px;cursor:pointer;color:var(--muted);}
+.qs-btn:hover{border-color:var(--accent);color:var(--accent);}
+.pdot{width:7px;height:7px;border-radius:50%;}
+.pdot.p-h{background:#E24B4A;}.pdot.p-m{background:#EF9F27;}.pdot.p-l{background:#1D9E75;}
+
+/* ── PHOTO GRID ── */
+.photo-grid{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.photo-thumb{width:52px;height:52px;border-radius:6px;object-fit:cover;border:1px solid var(--border);cursor:pointer;}
+
+/* ── LIST ── */
+.list-container{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.list-header{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 80px 60px;padding:10px 16px;font-size:11px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.04em;}
+.list-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 80px 60px;padding:10px 16px;font-size:13px;border-bottom:1px solid var(--border);cursor:pointer;align-items:center;}
+.list-row:last-child{border-bottom:none;}
+.list-row:hover{background:var(--bg2);}
+
+/* ── OVERDUE TABLE ── */
+.overdue-table{width:100%;border-collapse:collapse;}
+.overdue-table th{font-size:11px;color:var(--muted);font-weight:500;text-align:left;padding:0 8px 6px;border-bottom:1px solid var(--border);}
+.overdue-table td{font-size:12px;color:var(--text);padding:7px 8px;border-bottom:1px solid var(--border);}
+.overdue-table tr:last-child td{border-bottom:none;}
+.od-days{color:#E24B4A;font-weight:600;}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:none;align-items:center;justify-content:center;padding:20px;}
+.overlay.open{display:flex;}
+.mbox{background:var(--surface);border-radius:16px;padding:24px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+.mtitle{font-size:16px;font-weight:700;color:var(--text);margin-bottom:18px;}
+.frow{margin-bottom:12px;}
+.flabel{font-size:12px;color:var(--text2);margin-bottom:5px;display:block;font-weight:500;}
+.frow input,.frow select,.frow textarea{width:100%;padding:9px 12px;border:1px solid var(--border2);border-radius:8px;font-size:13px;background:var(--surface);color:var(--text);font-family:inherit;outline:none;}
+.frow input:focus,.frow select:focus,.frow textarea:focus{border-color:var(--accent);}
+.frow textarea{min-height:70px;resize:vertical;}
+.mact{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;}
+.btn-c{padding:8px 18px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit;}
+.btn-s{padding:8px 18px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-s:hover{background:var(--accent-h);}
+.btn-d{padding:8px 18px;border:1px solid #f5c1c1;border-radius:8px;background:var(--surface);color:#cc4444;font-size:13px;cursor:pointer;font-family:inherit;}
+.btn-ghost{padding:8px 18px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--muted);font-size:13px;cursor:pointer;font-family:inherit;}
+
+/* ── PHOTO UPLOAD ── */
+.photo-upload-area{border:2px dashed var(--border2);border-radius:10px;padding:16px;text-align:center;cursor:pointer;transition:border-color .15s;}
+.photo-upload-area:hover{border-color:var(--accent);}
+.photo-upload-area input{display:none;}
+.photo-upload-hint{font-size:12px;color:var(--muted);margin-top:4px;}
+.photo-preview-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.photo-preview-item{position:relative;}
+.photo-preview-item img{width:70px;height:70px;border-radius:8px;object-fit:cover;border:1px solid var(--border);}
+.photo-remove-btn{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#E24B4A;color:#fff;border:none;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1;}
+.photo-uploading{font-size:11px;color:var(--muted);margin-top:6px;}
+
+/* ── ADMIN ── */
+.admin-page .admin-topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--border);}
+.admin-body{max-width:1200px;margin:0 auto;padding:24px 20px;}
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;}
+.admin-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.admin-card.full{grid-column:1/-1;}
+.admin-card h3{font-size:14px;font-weight:600;color:var(--text);margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.add-row{display:flex;gap:8px;margin-top:8px;}
+.add-row input{flex:1;padding:8px 10px;border:1px solid var(--border2);border-radius:8px;font-size:13px;background:var(--surface);color:var(--text);font-family:inherit;outline:none;}
+.add-row button{padding:8px 14px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap;}
+.mpill{display:inline-flex;align-items:center;gap:5px;background:var(--bg2);border-radius:99px;padding:4px 10px;font-size:12px;color:var(--text2);margin:3px;}
+.mpill button{background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;padding:0;}
+.member-list{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+.tag-admin-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+.tapill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:500;}
+.trow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.trow:last-child{border-bottom:none;}
+.trow-label{font-size:13px;color:var(--text);}
+.trow-sub{font-size:11px;color:var(--muted);}
+.tsw{position:relative;display:inline-block;width:42px;height:24px;}
+.tsw input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:#ccc;border-radius:24px;transition:.3s;}
+.slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;}
+input:checked+.slider{background:var(--accent);}
+input:checked+.slider:before{transform:translateX(18px);}
+.pw-hint{font-size:11px;color:var(--muted);margin-top:6px;}
+.data-btn{padding:7px 14px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text2);font-size:12px;cursor:pointer;font-family:inherit;}
+.kpi-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+.kpi-row:last-child{border-bottom:none;}
+.kpi-name{font-size:13px;color:var(--text);min-width:64px;font-weight:500;}
+.kpi-bars{flex:1;display:flex;flex-direction:column;gap:3px;}
+.kpi-bar-row{display:flex;align-items:center;gap:6px;}
+.kpi-bar-label{font-size:10px;color:var(--muted);min-width:30px;}
+.kpi-bar-wrap{flex:1;background:var(--bg2);border-radius:99px;height:7px;overflow:hidden;}
+.kpi-bar-fill{height:100%;border-radius:99px;transition:width .5s;}
+.kpi-stats{display:flex;flex-direction:column;gap:2px;align-items:flex-end;min-width:64px;}
+.kpi-stat{font-size:10px;color:var(--muted);}
+.kpi-stat strong{color:var(--text);}
+.avg-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.avg-row:last-child{border-bottom:none;}
+.avg-days{font-weight:600;color:var(--accent);}
+.ring-wrap{display:flex;align-items:center;gap:12px;}
+
+/* ── TAG COLOR PICKER ── */
+.tcp{display:flex;gap:7px;flex-wrap:wrap;}
+.tcp-swatch{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;}
+.tcp-swatch:hover{transform:scale(1.15);}
+.tcp-swatch.sel{border-color:var(--text);}
+
+/* ── STICKY NOTES ── */
+.sticky-layer{position:fixed;inset:0;pointer-events:none;z-index:50;}
+.sticky-float{position:absolute;pointer-events:all;width:200px;border-radius:10px;padding:10px 12px 12px;box-shadow:0 4px 18px rgba(0,0,0,.16);cursor:grab;user-select:none;transition:box-shadow .15s;}
+.sticky-float:active{cursor:grabbing;box-shadow:0 8px 28px rgba(0,0,0,.22);}
+.sticky-float:hover{box-shadow:0 6px 22px rgba(0,0,0,.2);}
+.sf-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.sf-author{font-size:11px;font-weight:600;opacity:.7;}
+.sf-close{font-size:15px;cursor:pointer;opacity:.45;background:none;border:none;padding:0;line-height:1;}
+.sf-close:hover{opacity:1;}
+.sf-body{font-size:12px;line-height:1.55;word-break:break-word;}
+.sf-time{font-size:10px;opacity:.4;margin-top:6px;}
+.sy{background:#FFF9C4;color:#5a5000;}
+.sp{background:#FFD6E7;color:#6b1a35;}
+.sm{background:#C8F7E4;color:#0a4a30;}
+.sl{background:#E2D9F3;color:#3a2568;}
+.so{background:#FFE5D0;color:#6b3010;}
+.sticky-panel{position:fixed;bottom:24px;left:24px;z-index:60;display:none;flex-direction:column;gap:8px;align-items:flex-start;}
+.sfab{padding:7px 14px;background:var(--surface);border:1px solid var(--border2);border-radius:99px;font-size:13px;cursor:pointer;font-family:inherit;box-shadow:0 2px 10px var(--shadow);display:flex;align-items:center;gap:5px;color:var(--text2);}
+.sfab:hover{border-color:var(--accent);color:var(--accent);}
+.scompose{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:12px;width:220px;box-shadow:0 4px 20px var(--shadow);display:none;}
+.scompose.open{display:block;}
+.scompose textarea{width:100%;border:1.5px solid var(--border2);border-radius:6px;padding:6px 8px;font-size:12px;font-family:inherit;outline:none;background:var(--surface);color:var(--text);margin-bottom:6px;min-height:52px;resize:vertical;}
+.scompose textarea:focus{border-color:var(--accent);}
+.scompose select{width:100%;border:1.5px solid var(--border2);border-radius:6px;padding:6px 8px;font-size:12px;font-family:inherit;outline:none;background:var(--surface);color:var(--text);margin-bottom:6px;cursor:pointer;}
+.scr{display:flex;gap:6px;margin-bottom:8px;}
+.scb{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .12s;}
+.scb:hover,.scb.sel{transform:scale(1.2);border-color:var(--text);}
+.scompose-btns{display:flex;gap:6px;}
+.scompose-btns button{flex:1;padding:6px;font-size:12px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;font-weight:500;}
+.sbtn-post{background:var(--accent);color:#fff;}
+.sbtn-cancel{background:var(--bg2);color:var(--muted);}
+.sinbox{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:10px;width:240px;box-shadow:0 4px 20px var(--shadow);display:none;max-height:340px;overflow-y:auto;}
+.sinbox.open{display:block;}
+.sibtitle{font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--border);}
+.sib-item{border-radius:8px;padding:8px 10px;margin-bottom:7px;font-size:12px;}
+.sib-auth{font-size:11px;font-weight:600;opacity:.7;}
+.sib-text{margin:4px 0;line-height:1.5;word-break:break-word;}
+.sib-time{font-size:10px;opacity:.45;}
+.sib-act{display:flex;gap:6px;margin-top:5px;}
+.sib-act button{font-size:10px;background:none;border:none;cursor:pointer;opacity:.5;padding:0;}
+.sib-act button:hover{opacity:1;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;right:24px;z-index:500;background:#1a1a1a;color:#fff;font-size:13px;padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;}
+.toast.show{opacity:1;}
+
+/* ── MINI CAL ── */
+.cal-widget{position:fixed;bottom:16px;right:16px;z-index:50;width:230px;background:var(--surface);border:1px solid var(--border2);border-radius:12px;box-shadow:0 4px 20px var(--shadow);overflow:hidden;}
+.cal-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;cursor:pointer;background:var(--bg2);}
+.cal-head-left{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text);}
+.cal-toggle-btn{background:none;border:none;font-size:11px;cursor:pointer;color:var(--muted);}
+.cal-body{padding:8px;}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.cal-nbtn{background:none;border:none;cursor:pointer;font-size:16px;color:var(--muted);padding:2px 6px;}
+.cal-month{font-size:12px;font-weight:600;color:var(--text);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;}
+.cal-dh{font-size:9px;color:var(--muted);text-align:center;padding:2px;}
+.cal-d{font-size:10px;text-align:center;padding:3px 1px;border-radius:4px;cursor:pointer;color:var(--text2);}
+.cal-d:hover{background:var(--bg2);}
+.cal-d.today{background:var(--accent);color:#fff;font-weight:700;}
+.cal-d.has-task{position:relative;}
+.cal-d.has-task::after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:var(--accent);}
+.cal-d.sel{background:var(--chip-active-bg);color:var(--chip-active-c);}
+.cal-htitle{font-size:12px;}
+.cal-collapsed .cal-body{display:none;}
+
+/* ── PLATFORM BARS ── */
+.platform-bar-row{margin-bottom:9px;}
+.platform-bar-label-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;}
+.platform-bar-track{height:6px;background:var(--bg2);border-radius:99px;overflow:hidden;}
+.platform-bar-fill{height:100%;border-radius:99px;opacity:.85;transition:width .5s;}
+</style>
+</head>
+<body class="theme-light">
+
+<!-- LOGIN -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-box">
+    <div class="login-logo">VV DOUBLE</div>
+    <div class="login-sub">門市專案管理系統</div>
+    <label class="login-label">密碼</label>
+    <input type="password" id="loginPw" class="login-input" placeholder="輸入密碼" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="login-err" id="loginErr"></div>
+    <label class="login-remember">
+      <input type="checkbox" id="rememberMe" checked> 記住登入狀態
+    </label>
+    <button class="login-btn" onclick="doLogin()">進入</button>
+  </div>
+</div>
+
+<!-- SYNC STATUS -->
+<div class="sync-status hidden" id="syncStatus">
+  <div class="sync-dot" id="syncDot"></div>
+  <span id="syncText">已連線</span>
+</div>
+
+<!-- MAIN PAGE -->
+<div class="page" id="mainPage">
+  <div class="sync-bar" id="syncBar"></div>
+  <div class="pm-root">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <span class="brand-name">VV DOUBLE</span>
+        <span class="brand-sub">門市排程</span>
+      </div>
+      <div class="controls">
+        <div class="theme-switcher">
+          <div class="theme-btn tb-light active" id="tb-light" onclick="setTheme('light')"></div>
+          <div class="theme-btn tb-dark" id="tb-dark" onclick="setTheme('dark')"></div>
+        </div>
+        <button class="add-btn" onclick="openTaskModal()">+ 新增任務</button>
+        <button class="admin-btn" id="adminToggleBtn" onclick="handleAdminBtn()">⚙ 管理員</button>
+        <button class="logout-btn" onclick="doLogout()">登出</button>
+      </div>
+    </div>
+
+    <!-- MAIN VIEW TABS -->
+    <div class="main-view-tabs">
+      <button class="mvt-btn active" id="tab-dash" onclick="switchMainTab('dash')">📊 總覽儀表板</button>
+      <button class="mvt-btn" id="tab-kanban" onclick="switchMainTab('kanban')">看板</button>
+      <button class="mvt-btn" id="tab-list" onclick="switchMainTab('list')">清單</button>
+    </div>
+
+    <!-- DASHBOARD TAB -->
+    <div id="dashView">
+      <div class="countdown-strip" id="countdownStrip"></div>
+      <div class="dash-section">
+        <div class="dash-section-title">任務概況</div>
+        <div class="dash-grid-4" id="dashStatCards"></div>
+      </div>
+      <div class="dash-grid-3">
+        <div class="dash-card">
+          <div class="dc-label" style="margin-bottom:8px">⚠️ 逾期未完成</div>
+          <div id="overdueSnippet"></div>
+        </div>
+        <div class="dash-card">
+          <div class="dc-label" style="margin-bottom:10px">🏪 各門市任務比例</div>
+          <div id="storePlatformList"></div>
+        </div>
+        <div class="dash-card">
+          <div class="dc-label" style="margin-bottom:10px">📅 未來7天到期</div>
+          <div id="upcomingList"></div>
+        </div>
+      </div>
+      <div class="filter-bar" id="filterBar" style="margin-top:.5rem"></div>
+      <div style="margin-top:1rem">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">看板總覽</div>
+        <div class="kanban" id="dashKanban"></div>
+      </div>
+    </div>
+
+    <!-- KANBAN TAB -->
+    <div id="kanbanView" style="display:none">
+      <div class="filter-bar" id="filterBarKanban" style="margin-bottom:1rem"></div>
+      <div class="kanban" id="kanbanBoard"></div>
+    </div>
+
+    <!-- LIST TAB -->
+    <div id="listView" style="display:none">
+      <div class="filter-bar" id="filterBarList" style="margin-bottom:1rem"></div>
+      <div class="list-container">
+        <div class="list-header"><span>任務名稱</span><span>類型</span><span>門市</span><span>狀態</span><span>指派人員</span><span>截止日</span><span>優先度</span></div>
+        <div id="listBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PAGE -->
+<div class="page admin-page" id="adminPage">
+  <div class="admin-topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <span class="brand-name" style="font-size:15px">VV DOUBLE</span>
+      <span style="font-size:12px;background:#E6F1FB;color:#185FA5;padding:2px 8px;border-radius:99px;font-weight:600">管理員</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <div class="theme-switcher">
+        <div class="theme-btn tb-light" id="atb-light" onclick="setTheme('light')"></div>
+        <div class="theme-btn tb-dark" id="atb-dark" onclick="setTheme('dark')"></div>
+      </div>
+      <button class="admin-btn" onclick="goMain()">← 返回主畫面</button>
+      <button class="logout-btn" onclick="doLogout()">登出</button>
+    </div>
+  </div>
+  <div class="admin-body">
+    <div class="admin-grid">
+      <div class="admin-card">
+        <h3>👥 指派人員</h3>
+        <div class="member-list" id="adminMemberList"></div>
+        <div class="add-row">
+          <input id="newMemberInput" placeholder="新增人員名稱" onkeydown="if(event.key==='Enter')addMember()">
+          <button onclick="addMember()">新增</button>
+        </div>
+      </div>
+      <div class="admin-card">
+        <h3>🔐 權限設定</h3>
+        <div class="trow">
+          <div><div class="trow-label">倒數計時設定</div><div class="trow-sub">允許一般成員新增/刪除倒數</div></div>
+          <label class="tsw"><input type="checkbox" id="perm-cd" checked><span class="slider"></span></label>
+        </div>
+        <div style="margin-top:1rem"><button class="btn-s" onclick="savePerms()" style="font-size:13px;padding:7px 18px">儲存權限</button></div>
+      </div>
+      <div class="admin-card">
+        <h3>🏷 類型標籤</h3>
+        <div class="tag-admin-list" id="adminTagList"></div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;flex-wrap:wrap;">
+          <input id="newTagName" placeholder="標籤名稱" style="flex:1;padding:7px 10px;font-size:13px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;outline:none;min-width:90px;">
+          <div class="tcp" id="adminTCP"></div>
+        </div>
+        <button class="btn-s" onclick="addTagFromAdmin()" style="font-size:12px;padding:6px 14px">新增標籤</button>
+      </div>
+      <div class="admin-card">
+        <h3>📊 指派人員工作量</h3>
+        <div id="workloadChart"></div>
+      </div>
+      <div class="admin-card full">
+        <h3>🏆 個人 KPI 完成率</h3>
+        <div id="kpiMemberTable"></div>
+      </div>
+      <div class="admin-card full">
+        <h3>🚨 逾期任務清單</h3>
+        <div id="kpiOverdueTable"></div>
+      </div>
+      <div class="admin-card">
+        <h3>🏪 各門市任務量</h3>
+        <div id="adminStorePlatform" style="margin-top:8px"></div>
+      </div>
+      <div class="admin-card">
+        <h3>🔑 管理員密碼</h3>
+        <div class="add-row" style="margin-bottom:8px">
+          <input type="password" id="newPwInput" placeholder="輸入新密碼">
+          <button onclick="changePw()">更新</button>
+        </div>
+        <div class="pw-hint" id="pwHint">預設密碼：admin（建議更換）</div>
+      </div>
+      <div class="admin-card">
+        <h3>☁️ Firebase 同步狀態</h3>
+        <div id="fbStatus" style="font-size:13px;color:var(--text);line-height:1.8"></div>
+        <div style="margin-top:12px">
+          <button class="data-btn" onclick="exportData()">📤 匯出備份 JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TASK MODAL -->
+<div class="overlay" id="taskModal">
+  <div class="mbox">
+    <div class="mtitle" id="modalHeading">新增門市任務</div>
+    <div class="frow"><label class="flabel">任務名稱</label><input id="f-title" placeholder="例：台北忠孝 0501 母親節陳列"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="frow"><label class="flabel">類型標籤</label><select id="f-tag"></select></div>
+      <div class="frow"><label class="flabel">門市</label><select id="f-store"></select></div>
+      <div class="frow"><label class="flabel">狀態</label>
+        <select id="f-status"><option value="todo">待處理</option><option value="wip">進行中</option><option value="review">待審核</option><option value="done">完成</option></select>
+      </div>
+      <div class="frow"><label class="flabel">指派人員</label><select id="f-assignee"></select></div>
+      <div class="frow"><label class="flabel">截止日期</label>
+        <select id="f-date-type" onchange="toggleDateInput()" style="margin-bottom:6px">
+          <option value="date">設定截止日</option>
+          <option value="none">無截止日期</option>
+        </select>
+        <input type="date" id="f-date">
+      </div>
+      <div class="frow"><label class="flabel">優先度</label>
+        <select id="f-priority"><option value="high">高</option><option value="mid">中</option><option value="low">低</option></select>
+      </div>
+    </div>
+    <div class="frow"><label class="flabel">備註</label><textarea id="f-note" placeholder="說明、注意事項..."></textarea></div>
+    <!-- PHOTO UPLOAD -->
+    <div class="frow">
+      <label class="flabel">參考圖片（最多3張）</label>
+      <div class="photo-upload-area" onclick="document.getElementById('photoInput').click()">
+        <div style="font-size:24px">📷</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px">點擊上傳圖片</div>
+        <div class="photo-upload-hint">支援 JPG、PNG、WEBP，每張最大 5MB</div>
+        <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotoSelect(event)">
+      </div>
+      <div class="photo-uploading" id="photoUploading"></div>
+      <div class="photo-preview-row" id="photoPreviewRow"></div>
+    </div>
+    <div class="mact">
+      <button class="btn-d" id="deleteBtn" onclick="deleteTask()" style="display:none">刪除</button>
+      <button class="btn-ghost" id="copyBtn" onclick="copyTask()" style="display:none">複製任務</button>
+      <button class="btn-c" onclick="closeOv('taskModal')">取消</button>
+      <button class="btn-s" onclick="saveTask()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- COUNTDOWN MODAL -->
+<div class="overlay" id="cdModal">
+  <div class="mbox" style="max-width:360px">
+    <div class="mtitle">新增倒數計時</div>
+    <div class="frow"><label class="flabel">名稱</label><input id="cdName" placeholder="例：母親節活動"></div>
+    <div class="frow"><label class="flabel">目標日期</label><input type="date" id="cdDate"></div>
+    <div class="mact">
+      <button class="btn-c" onclick="closeOv('cdModal')">取消</button>
+      <button class="btn-s" onclick="addCountdown()">新增</button>
+    </div>
+  </div>
+</div>
+
+<!-- PHOTO LIGHTBOX -->
+<div class="overlay" id="lightbox" onclick="closeOv('lightbox')">
+  <img id="lightboxImg" style="max-width:90vw;max-height:90vh;border-radius:12px;object-fit:contain">
+</div>
+
+<!-- MINI CALENDAR -->
+<div class="cal-widget" id="calWidget">
+  <div class="cal-head" onclick="toggleCal()">
+    <div class="cal-head-left"><span>📅</span><span class="cal-htitle" id="calHTitle">月曆</span></div>
+    <button class="cal-toggle-btn">▲</button>
+  </div>
+  <div class="cal-body">
+    <div class="cal-nav">
+      <button class="cal-nbtn" onclick="calPrev()">‹</button>
+      <span class="cal-month" id="calMonthLabel"></span>
+      <button class="cal-nbtn" onclick="calNext()">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+</div>
+
+<!-- STICKY LAYER -->
+<div class="sticky-layer" id="stickyLayer"></div>
+
+<!-- STICKY PANEL -->
+<div class="sticky-panel" id="stickyPanel">
+  <div class="sinbox" id="stickyInbox">
+    <div class="sibtitle">📌 便利貼收件匣</div>
+    <div id="inboxList"></div>
+  </div>
+  <div class="scompose" id="stickyCompose">
+    <select id="stickyAuthorSel"></select>
+    <textarea id="stickyText" placeholder="便利貼內容..."></textarea>
+    <div class="scr" id="stickyColorRow"></div>
+    <div class="scompose-btns">
+      <button class="sbtn-cancel" onclick="toggleCompose()">取消</button>
+      <button class="sbtn-post" onclick="postSticky()">貼上</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="sfab" onclick="toggleInbox()">📋 便利貼 <span id="stickyCount">0</span></button>
+    <button class="sfab" onclick="toggleCompose()">🗒 新增便利貼</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- FIREBASE SDK -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getDatabase, ref, set, get, push, update, remove, onValue } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { getStorage, ref as sRef, uploadBytes, getDownloadURL, deleteObject } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBrz0ExG7Hlyv6uS8hJCukZTNGUlnlcD0s",
+  authDomain: "vv-double.firebaseapp.com",
+  databaseURL: "https://vv-double-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "vv-double",
+  storageBucket: "vv-double.firebasestorage.app",
+  messagingSenderId: "460802602953",
+  appId: "1:460802602953:web:e30aca5b6c19fa7599da18"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const storage = getStorage(app);
+
+const DB_ROOT = 'store';
+const STORE_PW = 'vvdoubles';
+const STORES = ['台北忠孝','台北統一','桃園ATT','台中一中','台中新一中','台南新天地','高雄新堀江','全門市','總公司'];
+const STATUSES = ['todo','wip','review','done'];
+const SL = {todo:'待處理',wip:'進行中',review:'待審核',done:'完成'};
+const SPREV = {todo:null,wip:'todo',review:'wip',done:'review'};
+const SNEXT = {todo:'wip',wip:'review',review:'done',done:null};
+const SC_ = {todo:'📋 待處理',wip:'🔄 進行中',review:'👀 待審核',done:'✅ 完成'};
+const TAG_COLORS = [
+  {bg:'#FBEAF0',c:'#993556'},{bg:'#E1F5EE',c:'#0F6E56'},{bg:'#EEEDFE',c:'#3C3489'},
+  {bg:'#FAEEDA',c:'#854F0B'},{bg:'#E6F1FB',c:'#185FA5'},{bg:'#FDE8FF',c:'#7a1080'},
+  {bg:'#E8FFE8',c:'#1a5c1a'},{bg:'#FFF3CC',c:'#7a5c00'}
+];
+
+/* ── STATE ── */
+let adminPw = 'admin', isAdmin = false;
+let perms = {cd:true};
+let members = ['Q萱','VVN','跨部門協作'];
+let selTagColor = 0;
+let tags = [
+  {id:'display',label:'陳列布置',bg:'#FBEAF0',c:'#993556',locked:false},
+  {id:'stock',  label:'庫存補貨',bg:'#E1F5EE',c:'#0F6E56',locked:false},
+  {id:'event',  label:'門市活動',bg:'#FAEEDA',c:'#854F0B',locked:false},
+  {id:'special',label:'特殊專案',bg:'#EEEDFE',c:'#3C3489',locked:false},
+  {id:'other',  label:'其他',    bg:'#E6F1FB',c:'#185FA5',locked:false},
+];
+let tasks=[], nextId=1, currentFilter='all', currentStoreFilter='all', editingId=null;
+let countdowns=[], nextCdId=1;
+let calDate=new Date(); calDate.setDate(1);
+let calCollapsed=false, calSelDate=null;
+// photos being edited
+let editingPhotos=[]; // [{url, storagePath}]
+let pendingPhotos=[]; // files to upload
+
+/* ── HELPERS ── */
+const dbRef = path => ref(db, path);
+const teamRef = path => ref(db, DB_ROOT+'/'+path);
+const ts = () => { const n=new Date(); return `${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`; };
+const getTag = id => tags.find(t=>t.id===id) || {label:'未分類',bg:'#f0f0f0',c:'#666'};
+const daysLeft = d => { if(!d) return 9999; const t=new Date(d); t.setHours(0,0,0,0); const n=new Date(); n.setHours(0,0,0,0); return Math.round((t-n)/86400000); };
+const isOverdue = d => d && daysLeft(d)<0;
+
+/* ── SYNC UI ── */
+function setSyncing(on){
+  document.getElementById('syncBar').classList.toggle('syncing',on);
+  const dot=document.getElementById('syncDot'),txt=document.getElementById('syncText'),st=document.getElementById('syncStatus');
+  if(on){dot.className='sync-dot syncing';txt.textContent='同步中...';st.classList.remove('hidden');}
+  else{dot.className='sync-dot online';txt.textContent='已同步';setTimeout(()=>st.classList.add('hidden'),1800);}
+}
+function setOffline(){
+  document.getElementById('syncDot').className='sync-dot offline';
+  document.getElementById('syncText').textContent='離線中';
+  document.getElementById('syncStatus').classList.remove('hidden');
+}
+
+/* ── FIREBASE CRUD ── */
+async function fbSet(path,val){setSyncing(true);try{await set(ref(db,path),val);}catch(e){showToast('同步失敗');setOffline();}setSyncing(false);}
+async function fbUpdate(path,val){setSyncing(true);try{await update(ref(db,path),val);}catch(e){showToast('同步失敗');setOffline();}setSyncing(false);}
+async function fbRemove(path){setSyncing(true);try{await remove(ref(db,path));}catch(e){showToast('同步失敗');setOffline();}setSyncing(false);}
+function saveConfig(patch){fbUpdate(DB_ROOT+'/config',patch);}
+
+/* ── LOGIN ── */
+window.doLogin = () => {
+  const pw = document.getElementById('loginPw').value;
+  if(pw !== STORE_PW){ document.getElementById('loginErr').textContent='密碼錯誤，請再試一次'; return; }
+  const remember = document.getElementById('rememberMe').checked;
+  if(remember) localStorage.setItem('vvd_store_auth','1');
+  else sessionStorage.setItem('vvd_store_auth','1');
+  document.getElementById('loginScreen').style.display='none';
+  initApp();
+};
+window.doLogout = () => {
+  localStorage.removeItem('vvd_store_auth');
+  sessionStorage.removeItem('vvd_store_auth');
+  location.reload();
+};
+
+/* ── THEME ── */
+window.setTheme = t => {
+  document.body.className='theme-'+t;
+  ['light','dark'].forEach(k=>{
+    document.getElementById('tb-'+k)?.classList.toggle('active',k===t);
+    document.getElementById('atb-'+k)?.classList.toggle('active',k===t);
+  });
+  localStorage.setItem('vvd_store_theme',t);
+};
+
+/* ── ADMIN ── */
+window.handleAdminBtn = () => {
+  const pw = prompt('請輸入管理員密碼：');
+  if(pw===null)return;
+  if(pw!==adminPw){showToast('密碼錯誤');return;}
+  isAdmin=true; goAdmin();
+};
+window.goMain = () => { document.getElementById('adminPage').classList.remove('active'); document.getElementById('mainPage').classList.add('active'); };
+window.goAdmin = () => { document.getElementById('mainPage').classList.remove('active'); document.getElementById('adminPage').classList.add('active'); renderAdminPage(); };
+window.adminLogout = () => { isAdmin=false; goMain(); };
+window.changePw = () => { const nv=document.getElementById('newPwInput').value.trim(); if(!nv)return; adminPw=nv; document.getElementById('newPwInput').value=''; document.getElementById('pwHint').textContent='密碼已更新 ✓'; saveConfig({adminPw}); showToast('密碼已更新'); };
+window.savePerms = () => { perms.cd=document.getElementById('perm-cd').checked; saveConfig({perms}); renderCountdowns(); showToast('權限已儲存'); };
+window.exportData = () => { const blob=new Blob([JSON.stringify({tasks,tags,members,countdowns},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`vvdouble-store-${new Date().toISOString().slice(0,10)}.json`; a.click(); };
+
+/* ── CONFIG ── */
+async function loadConfig(){
+  const snap = await get(teamRef('config'));
+  if(snap.exists()){
+    const d=snap.val();
+    if(d.adminPw) adminPw=d.adminPw;
+    if(d.perms) perms=d.perms;
+    if(d.members) members=d.members;
+    if(d.tags) tags=d.tags;
+    if(d.countdowns) countdowns=Object.values(d.countdowns||{});
+    if(d.nextCdId) nextCdId=d.nextCdId;
+  } else {
+    await fbSet(DB_ROOT+'/config',{adminPw,perms,members,tags,countdowns:{},nextCdId:1});
+  }
+}
+
+function listenTasks(){
+  onValue(teamRef('tasks'), snap=>{
+    const raw=snap.val()||{};
+    tasks=Object.entries(raw).map(([fbKey,t])=>({...t,fbKey}));
+    tasks.sort((a,b)=>a.id-b.id);
+    nextId=tasks.length?Math.max(...tasks.map(t=>t.id))+1:1;
+    render(); calRender(); checkDeadlines();
+    if(document.getElementById('dashView').style.display!=='none') renderDashboard();
+    else renderInlineKanban();
+  },()=>setOffline());
+}
+
+/* ── TASK CRUD ── */
+async function dbSaveTask(data){
+  if(editingId){
+    const t=tasks.find(x=>x.id===editingId);
+    if(t&&t.fbKey) await fbUpdate(DB_ROOT+'/tasks/'+t.fbKey,data);
+  } else {
+    const newRef=push(teamRef('tasks'));
+    await set(newRef,{...data,id:nextId++,createdAt:new Date().toISOString().slice(0,10)});
+  }
+}
+async function dbDeleteTask(t){ if(t&&t.fbKey) await fbRemove(DB_ROOT+'/tasks/'+t.fbKey); }
+async function dbCopyTask(data){
+  const newRef=push(teamRef('tasks'));
+  await set(newRef,{...data,id:nextId++,createdAt:new Date().toISOString().slice(0,10)});
+}
+
+/* ── PHOTO UPLOAD ── */
+window.handlePhotoSelect = async(e) => {
+  const files = Array.from(e.target.files);
+  const total = editingPhotos.length + pendingPhotos.length + files.length;
+  if(total>3){ showToast('最多上傳3張照片'); return; }
+  files.forEach(f=>{
+    if(f.size>5*1024*1024){ showToast(`${f.name} 超過5MB`); return; }
+    pendingPhotos.push(f);
+  });
+  renderPhotoPreview();
+  e.target.value='';
+};
+
+function renderPhotoPreview(){
+  const row=document.getElementById('photoPreviewRow');
+  row.innerHTML='';
+  editingPhotos.forEach((p,i)=>{
+    row.innerHTML+=`<div class="photo-preview-item"><img src="${p.url}" onclick="openLightbox('${p.url}')"><button class="photo-remove-btn" onclick="removeExistingPhoto(${i})">×</button></div>`;
+  });
+  pendingPhotos.forEach((f,i)=>{
+    const url=URL.createObjectURL(f);
+    row.innerHTML+=`<div class="photo-preview-item"><img src="${url}"><button class="photo-remove-btn" onclick="removePendingPhoto(${i})">×</button></div>`;
+  });
+}
+window.removeExistingPhoto = i=>{ editingPhotos.splice(i,1); renderPhotoPreview(); };
+window.removePendingPhoto = i=>{ pendingPhotos.splice(i,1); renderPhotoPreview(); };
+window.openLightbox = url=>{ document.getElementById('lightboxImg').src=url; document.getElementById('lightbox').classList.add('open'); };
+
+async function uploadPendingPhotos(taskId){
+  const uploaded=[];
+  for(const file of pendingPhotos){
+    const path=`store/tasks/${taskId}/${Date.now()}_${file.name}`;
+    const storageRef=sRef(storage,path);
+    await uploadBytes(storageRef,file);
+    const url=await getDownloadURL(storageRef);
+    uploaded.push({url,storagePath:path});
+  }
+  return uploaded;
+}
+
+/* ── MODAL ── */
+function populateTagSelect(){
+  document.getElementById('f-tag').innerHTML=tags.map(t=>`<option value="${t.id}">${t.label}</option>`).join('');
+}
+function populateAssigneeSelect(){
+  document.getElementById('f-assignee').innerHTML=`<option value="">未指派</option>`+members.map(m=>`<option value="${m}">${m}</option>`).join('');
+}
+function populateStoreSelect(){
+  document.getElementById('f-store').innerHTML=`<option value="">不指定</option>`+STORES.map(s=>`<option value="${s}">${s}</option>`).join('');
+}
+
+window.toggleDateInput = ()=>{
+  const t=document.getElementById('f-date-type').value;
+  document.getElementById('f-date').style.display=t==='none'?'none':'';
+};
+
+window.openTaskModal = ()=>{
+  editingId=null; editingPhotos=[]; pendingPhotos=[];
+  populateTagSelect(); populateAssigneeSelect(); populateStoreSelect();
+  document.getElementById('modalHeading').textContent='新增門市任務';
+  document.getElementById('f-title').value='';
+  document.getElementById('f-tag').value=tags[0]?.id||'';
+  document.getElementById('f-store').value='';
+  document.getElementById('f-status').value='todo';
+  document.getElementById('f-assignee').value='';
+  document.getElementById('f-date-type').value='date';
+  document.getElementById('f-date').value='';
+  document.getElementById('f-date').style.display='';
+  document.getElementById('f-priority').value='mid';
+  document.getElementById('f-note').value='';
+  document.getElementById('deleteBtn').style.display='none';
+  document.getElementById('copyBtn').style.display='none';
+  renderPhotoPreview();
+  document.getElementById('taskModal').classList.add('open');
+};
+
+window.openEditModal = id=>{
+  const t=tasks.find(x=>x.id===id); if(!t)return;
+  editingId=id;
+  editingPhotos=[...(t.photos||[])];
+  pendingPhotos=[];
+  populateTagSelect(); populateAssigneeSelect(); populateStoreSelect();
+  document.getElementById('modalHeading').textContent='編輯任務';
+  document.getElementById('f-title').value=t.title||'';
+  document.getElementById('f-tag').value=t.tag||tags[0]?.id||'';
+  document.getElementById('f-store').value=t.store||'';
+  document.getElementById('f-status').value=t.status||'todo';
+  document.getElementById('f-assignee').value=t.assignee||'';
+  if(!t.date){ document.getElementById('f-date-type').value='none'; document.getElementById('f-date').style.display='none'; }
+  else { document.getElementById('f-date-type').value='date'; document.getElementById('f-date').value=t.date; document.getElementById('f-date').style.display=''; }
+  document.getElementById('f-priority').value=t.priority||'mid';
+  document.getElementById('f-note').value=t.note||'';
+  document.getElementById('deleteBtn').style.display='';
+  document.getElementById('copyBtn').style.display='';
+  renderPhotoPreview();
+  document.getElementById('taskModal').classList.add('open');
+};
+
+window.saveTask = async()=>{
+  const title=document.getElementById('f-title').value.trim();
+  if(!title){showToast('請填寫任務名稱');return;}
+  const dateType=document.getElementById('f-date-type').value;
+  const date=dateType==='none'?'':document.getElementById('f-date').value;
+  document.getElementById('photoUploading').textContent=pendingPhotos.length?'上傳圖片中...':'';
+  const taskId=editingId||(Date.now());
+  const newPhotos=pendingPhotos.length?await uploadPendingPhotos(taskId):[];
+  document.getElementById('photoUploading').textContent='';
+  const photos=[...editingPhotos,...newPhotos];
+  const data={
+    title,
+    tag:document.getElementById('f-tag').value,
+    store:document.getElementById('f-store').value,
+    status:document.getElementById('f-status').value,
+    assignee:document.getElementById('f-assignee').value,
+    date,
+    priority:document.getElementById('f-priority').value,
+    note:document.getElementById('f-note').value,
+    photos
+  };
+  await dbSaveTask(data);
+  closeOv('taskModal');
+  showToast(editingId?'任務已更新':'任務已新增');
+  editingPhotos=[]; pendingPhotos=[];
+};
+
+window.deleteTask = async()=>{
+  if(!editingId||!confirm('確定要刪除？'))return;
+  const t=tasks.find(x=>x.id===editingId);
+  // delete photos from storage
+  if(t&&t.photos) for(const p of t.photos){ try{ await deleteObject(sRef(storage,p.storagePath)); }catch(e){} }
+  if(t) await dbDeleteTask(t);
+  closeOv('taskModal'); showToast('已刪除任務');
+};
+
+window.copyTask = async()=>{
+  if(!editingId)return;
+  const t=tasks.find(x=>x.id===editingId);
+  if(!t)return;
+  const {fbKey,...data}=t;
+  await dbCopyTask({...data,title:'[複製] '+t.title,status:'todo',photos:[]});
+  closeOv('taskModal'); showToast('任務已複製');
+};
+
+window.quickStatus = async(id,ns)=>{
+  const t=tasks.find(x=>x.id===id);
+  if(t&&t.fbKey){ await fbUpdate(DB_ROOT+'/tasks/'+t.fbKey,{status:ns}); showToast(`已移至「${SL[ns]}」`); }
+};
+
+/* ── COUNTDOWN ── */
+function renderCountdowns(){
+  const strip=document.getElementById('countdownStrip');
+  const canEdit=isAdmin||perms.cd;
+  strip.innerHTML=countdowns.map(cd=>{
+    const d=daysLeft(cd.date);
+    const cls=d<0?'red':d<=3?'orange':'green';
+    const lbl=d<0?`已過期 ${Math.abs(d)} 天`:d===0?'今天':d===1?'明天':`還有 ${d} 天`;
+    return `<div class="cd-chip ${cls}">${cd.name}<span style="font-weight:400;opacity:.8">${lbl}</span>${canEdit?`<button class="cd-remove" onclick="removeCountdown(${cd.id})">×</button>`:''}</div>`;
+  }).join('');
+  if(canEdit) strip.innerHTML+=`<button style="padding:6px 12px;border-radius:99px;border:1px dashed var(--border2);background:transparent;color:var(--muted);font-size:12px;cursor:pointer" onclick="openOv('cdModal')">+ 倒數</button>`;
+}
+window.addCountdown = async()=>{
+  const name=document.getElementById('cdName').value.trim();
+  const date=document.getElementById('cdDate').value;
+  if(!name||!date){showToast('請填寫名稱和日期');return;}
+  const newRef=push(teamRef('config/countdowns'));
+  const cd={id:nextCdId++,name,date,fbKey:newRef.key};
+  await set(newRef,cd); countdowns.push(cd); await saveConfig({nextCdId});
+  renderCountdowns(); closeOv('cdModal'); document.getElementById('cdName').value=''; document.getElementById('cdDate').value='';
+};
+window.removeCountdown = async id=>{
+  const cd=countdowns.find(c=>c.id===id);
+  if(cd&&cd.fbKey) await fbRemove(DB_ROOT+'/config/countdowns/'+cd.fbKey);
+  countdowns=countdowns.filter(c=>c.id!==id); renderCountdowns();
+};
+
+/* ── FILTER ── */
+function renderFilterBar(elId='filterBar'){
+  const bar=document.getElementById(elId); if(!bar)return;
+  bar.innerHTML=[
+    `<button class="filter-chip ${currentFilter==='all'?'active':''}" onclick="setFilter('all')">全部</button>`,
+    ...tags.map(t=>{const a=currentFilter===t.id;const s=a?`background:${t.bg};border-color:${t.c};color:${t.c}`:'';return `<button class="filter-chip ${a?'active':''}" style="${s}" onclick="setFilter('${t.id}')">${t.label}</button>`;}),
+    `<select class="store-filter" onchange="setStoreFilter(this.value)"><option value="all" ${currentStoreFilter==='all'?'selected':''}>所有門市</option>${STORES.map(s=>`<option value="${s}" ${currentStoreFilter===s?'selected':''}>${s}</option>`).join('')}</select>`
+  ].join('');
+}
+window.setFilter = f=>{ currentFilter=f; renderFilterBar('filterBar'); renderFilterBar('filterBarKanban'); renderFilterBar('filterBarList'); render(); renderDashboard(); renderInlineKanban(); };
+window.setStoreFilter = s=>{ currentStoreFilter=s; renderFilterBar('filterBar'); renderFilterBar('filterBarKanban'); renderFilterBar('filterBarList'); render(); renderDashboard(); renderInlineKanban(); };
+
+function getFiltered(){
+  return tasks.filter(t=>(currentFilter==='all'||t.tag===currentFilter)&&(currentStoreFilter==='all'||t.store===currentStoreFilter));
+}
+
+/* ── RENDER ── */
+function render(){
+  const tab=document.getElementById('tab-kanban');
+  if(tab&&tab.classList.contains('active')) renderKanban();
+  const tl=document.getElementById('tab-list');
+  if(tl&&tl.classList.contains('active')) renderList();
+}
+
+function renderKanban(){
+  renderBoard('kanbanBoard');
+}
+function renderInlineKanban(){
+  renderBoard('dashKanban');
+}
+function renderBoard(elId){
+  const board=document.getElementById(elId); if(!board)return;
+  const ft=getFiltered();
+  board.innerHTML=STATUSES.map(s=>{
+    const cols=ft.filter(t=>t.status===s);
+    const cards=cols.map(t=>{
+      const over=isOverdue(t.date)&&s!=='done';
+      const tg=getTag(t.tag);
+      const pcls=t.priority==='high'?'ph':t.priority==='mid'?'pm':'';
+      const badge=t.priority==='high'&&s!=='done'?'<span class="ubadge">急</span>':'';
+      const prevS=SPREV[t.status],nextS=SNEXT[t.status];
+      const photoCount=(t.photos||[]).length;
+      return `<div class="card ${pcls}" onclick="openEditModal(${t.id})">
+        <div class="card-top">
+          <span class="ctag" style="background:${tg.bg};color:${tg.c}">${tg.label}</span>
+          ${t.store?`<span class="store-badge">${t.store}</span>`:''}
+          ${badge}
+        </div>
+        <div class="card-title">${t.title}</div>
+        ${t.assignee?`<div class="card-assignee">👤 ${t.assignee}</div>`:''}
+        ${t.note?`<div class="card-meta">${t.note.slice(0,36)}${t.note.length>36?'…':''}</div>`:''}
+        ${photoCount?`<div style="font-size:10px;color:var(--muted);margin-bottom:4px">📷 ${photoCount}張</div>`:''}
+        <div class="card-footer">
+          <span class="card-date" style="${over?'color:#E24B4A':''}">${t.date?(over?'⚠ ':'')+'截止 '+t.date.slice(5).replace('-','/'):'—'}</span>
+          <div class="card-actions">
+            ${prevS?`<button class="qs-btn" onclick="event.stopPropagation();quickStatus(${t.id},'${prevS}')">◀</button>`:''}
+            ${nextS?`<button class="qs-btn" onclick="event.stopPropagation();quickStatus(${t.id},'${nextS}')">▶</button>`:''}
+            <span class="pdot p-${t.priority[0]}"></span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="col">
+      <div class="col-header"><span class="col-title">${SC_[s]}</span><span class="col-count">${cols.length}</span></div>
+      ${cards||'<div class="empty-col">無任務</div>'}
+    </div>`;
+  }).join('');
+}
+
+function renderList(){
+  const ft=getFiltered();
+  document.getElementById('listBody').innerHTML=ft.map(t=>{
+    const tg=getTag(t.tag);
+    const over=isOverdue(t.date)&&t.status!=='done';
+    return `<div class="list-row" onclick="openEditModal(${t.id})">
+      <span style="font-weight:500">${t.title}</span>
+      <span><span style="background:${tg.bg};color:${tg.c};font-size:11px;padding:2px 7px;border-radius:99px">${tg.label}</span></span>
+      <span style="font-size:12px;color:#185FA5">${t.store||'—'}</span>
+      <span style="font-size:12px">${SL[t.status]}</span>
+      <span style="font-size:12px">${t.assignee||'—'}</span>
+      <span style="font-size:12px;${over?'color:#E24B4A':''}">${t.date||'無截止'}</span>
+      <span><span class="pdot p-${t.priority[0]}" style="display:inline-block"></span></span>
+    </div>`;
+  }).join('') || `<div style="padding:20px;text-align:center;font-size:13px;color:var(--muted)">無符合條件的任務</div>`;
+}
+
+/* ── DASHBOARD ── */
+function renderDashboard(){
+  const all=tasks, done=all.filter(t=>t.status==='done');
+  const wip=all.filter(t=>t.status==='wip'), todo=all.filter(t=>t.status==='todo');
+  const urgent=all.filter(t=>t.priority==='high'&&t.status!=='done');
+  const overdue=all.filter(t=>t.status!=='done'&&t.date&&daysLeft(t.date)<0);
+
+  document.getElementById('dashStatCards').innerHTML=[
+    {icon:'📋',label:'全部任務',val:all.length,sub:`待處理 ${todo.length}`,cls:''},
+    {icon:'🔄',label:'進行中',val:wip.length,sub:`佔全部 ${all.length?Math.round(wip.length/all.length*100):0}%`,cls:'dc-accent'},
+    {icon:'🔴',label:'高優先度（未完成）',val:urgent.length,sub:urgent.length>0?'需優先處理':'無緊急任務',cls:urgent.length>0?'dc-danger':'dc-success'},
+    {icon:'✅',label:'已完成',val:done.length,sub:`進行中 ${wip.length} 件`,cls:'dc-success'},
+  ].map(s=>`<div class="dash-card"><div class="dc-label">${s.icon} ${s.label}</div><div class="dc-num ${s.cls}">${s.val}</div><div class="dc-sub">${s.sub}</div></div>`).join('');
+
+  // overdue
+  const topOD=overdue.sort((a,b)=>daysLeft(a.date)-daysLeft(b.date)).slice(0,5);
+  document.getElementById('overdueSnippet').innerHTML=topOD.length
+    ?`<table class="overdue-table"><tr><th>任務</th><th>門市</th><th>逾期</th></tr>`
+      +topOD.map(t=>`<tr style="cursor:pointer" onclick="openEditModal(${t.id})"><td style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.title}</td><td style="font-size:11px">${t.store||'—'}</td><td class="od-days">${Math.abs(daysLeft(t.date))}天</td></tr>`).join('')
+      +(overdue.length>5?`<tr><td colspan="3" style="font-size:11px;color:var(--muted)">還有 ${overdue.length-5} 筆...</td></tr>`:'')
+      +'</table>'
+    :'<div style="font-size:12px;color:var(--muted);padding:8px 0">🎉 目前沒有逾期任務</div>';
+
+  // store platform
+  renderStorePlatformList('storePlatformList');
+
+  // upcoming 7 days
+  const upcoming=all.filter(t=>{if(t.status==='done'||!t.date)return false;const d=daysLeft(t.date);return d>=0&&d<=7;}).sort((a,b)=>daysLeft(a.date)-daysLeft(b.date));
+  document.getElementById('upcomingList').innerHTML=upcoming.length
+    ?upcoming.map(t=>{const d=daysLeft(t.date);const cl=d===0?'dc-danger':d<=2?'dc-warn':'dc-success';const lbl=d===0?'今天':d===1?'明天':`${d}天後`;
+      return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="openEditModal(${t.id})"><span class="${cl}" style="font-size:11px;font-weight:600;min-width:36px">${lbl}</span><span style="font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.title}</span><span style="font-size:11px;color:var(--muted)">${t.store||''}</span></div>`;
+    }).join('')
+    :'<div style="font-size:12px;color:var(--muted);padding:8px 0">未來7天無到期任務</div>';
+
+  renderFilterBar('filterBar');
+  renderCountdowns();
+  checkDeadlines();
+  renderInlineKanban();
+}
+
+function renderStorePlatformList(elId){
+  const el=document.getElementById(elId); if(!el)return;
+  const counts={}; STORES.forEach(s=>counts[s]=0);
+  tasks.forEach(t=>{ if(t.store&&counts[t.store]!==undefined) counts[t.store]++; });
+  const total=Object.values(counts).reduce((s,v)=>s+v,0)||1;
+  const colors=['#185FA5','#0F6E56','#993556','#854F0B','#3C3489','#7a1080','#1a5c1a','#7a5c00','#A32D2D'];
+  el.innerHTML=STORES.map((s,i)=>{
+    const n=counts[s]||0;const pct=Math.round(n/total*100);
+    return `<div class="platform-bar-row">
+      <div class="platform-bar-label-row"><span style="font-size:12px;color:var(--text)">${s}</span><span style="font-size:11px;color:var(--muted)">${n}件 ${pct}%</span></div>
+      <div class="platform-bar-track"><div class="platform-bar-fill" style="width:${pct}%;background:${colors[i%colors.length]}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+/* ── DEADLINE CHECK ── */
+function checkDeadlines(){
+  const soon=tasks.filter(t=>t.status!=='done'&&t.date&&daysLeft(t.date)>=0&&daysLeft(t.date)<=3);
+}
+
+/* ── MAIN TAB SWITCH ── */
+window.switchMainTab = tab=>{
+  ['dash','kanban','list'].forEach(t=>{
+    document.getElementById(t+'View').style.display=t===tab?'':'none';
+    document.getElementById('tab-'+t).classList.toggle('active',t===tab);
+  });
+  if(tab==='kanban'){renderFilterBar('filterBarKanban');renderKanban();}
+  if(tab==='list'){renderFilterBar('filterBarList');renderList();}
+  if(tab==='dash'){renderDashboard();}
+};
+
+/* ── ADMIN RENDER ── */
+function renderAdminPage(){
+  document.getElementById('adminMemberList').innerHTML=members.map(m=>`<div class="mpill">${m}<button onclick="removeMember('${m}')">×</button></div>`).join('');
+  renderAdminTags(); renderAdminTCP(); renderWorkload(); renderAdminKPI();
+  document.getElementById('perm-cd').checked=perms.cd;
+  document.getElementById('fbStatus').innerHTML=`<div>🟢 Firebase 已連線</div><div style="font-size:11px;color:var(--muted)">任務總數：${tasks.length} 筆</div><div style="font-size:11px;color:var(--muted)">最後更新：${new Date().toLocaleString('zh-TW')}</div>`;
+}
+window.addMember = ()=>{ const n=document.getElementById('newMemberInput').value.trim(); if(!n||members.includes(n))return; members.push(n); document.getElementById('adminMemberList').innerHTML=members.map(m=>`<div class="mpill">${m}<button onclick="removeMember('${m}')">×</button></div>`).join(''); document.getElementById('newMemberInput').value=''; saveConfig({members}); };
+window.removeMember = n=>{ members=members.filter(m=>m!==n); document.getElementById('adminMemberList').innerHTML=members.map(m=>`<div class="mpill">${m}<button onclick="removeMember('${m}')">×</button></div>`).join(''); saveConfig({members}); };
+
+function renderAdminTags(){
+  document.getElementById('adminTagList').innerHTML=tags.map(t=>`
+    <div class="tapill" style="background:${t.bg};color:${t.c}">
+      ${t.label}
+      ${t.locked?`<span style="opacity:.4;margin-left:4px;font-size:11px">🔒</span>`:`<button onclick="removeTag('${t.id}')" style="color:${t.c};margin-left:4px;font-size:14px;background:none;border:none;cursor:pointer;font-weight:700">×</button>`}
+    </div>`).join('');
+}
+function renderAdminTCP(){
+  const el=document.getElementById('adminTCP'); if(!el)return;
+  el.innerHTML=TAG_COLORS.map((c,i)=>`<div class="tcp-swatch ${i===selTagColor?'sel':''}" data-ci="${i}" style="background:${c.bg};${i===selTagColor?`border-color:${c.c}`:''}"></div>`).join('');
+}
+document.addEventListener('click',e=>{
+  const sw=e.target.closest('.tcp-swatch');
+  if(sw&&sw.dataset.ci!==undefined){selTagColor=parseInt(sw.dataset.ci);renderAdminTCP();}
+});
+window.addTagFromAdmin = ()=>{
+  const name=document.getElementById('newTagName').value.trim(); if(!name)return;
+  const col=TAG_COLORS[selTagColor]; const id='tag_'+Date.now();
+  tags.push({id,label:name,bg:col.bg,c:col.c,locked:false});
+  document.getElementById('newTagName').value='';
+  renderAdminTags(); renderAdminTCP(); populateTagSelect(); saveConfig({tags}); showToast(`標籤「${name}」已新增`);
+};
+window.removeTag = id=>{ tags=tags.filter(t=>t.id!==id); if(currentFilter===id)currentFilter='all'; renderAdminTags(); renderFilterBar(); populateTagSelect(); render(); saveConfig({tags}); };
+
+function renderWorkload(){
+  const wl={}; members.forEach(m=>wl[m]=0);
+  tasks.filter(t=>t.status==='wip').forEach(t=>{ if(t.assignee&&wl[t.assignee]!==undefined)wl[t.assignee]++; });
+  const maxWl=Math.max(...Object.values(wl),1);
+  document.getElementById('workloadChart').innerHTML=Object.entries(wl).map(([m,n])=>`
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <div style="font-size:12px;min-width:72px">${m}</div>
+      <div style="flex:1;background:var(--bg2);border-radius:99px;height:8px;overflow:hidden">
+        <div style="height:100%;border-radius:99px;background:var(--accent);width:${Math.round(n/maxWl*100)}%;transition:width .5s"></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);min-width:28px;text-align:right">${n}件</div>
+    </div>`).join('');
+}
+
+function renderAdminKPI(){
+  const all=tasks;
+  const overdue=all.filter(t=>t.status!=='done'&&t.date&&daysLeft(t.date)<0);
+
+  // KPI member
+  document.getElementById('kpiMemberTable').innerHTML=members.length
+    ?members.map(m=>{
+        const mine=all.filter(t=>t.assignee===m);
+        const mdone=mine.filter(t=>t.status==='done');
+        const mod=mine.filter(t=>t.status!=='done'&&t.date&&daysLeft(t.date)<0);
+        const pct=mine.length?Math.round(mdone.length/mine.length*100):0;
+        return `<div class="kpi-row">
+          <div class="kpi-name">${m}</div>
+          <div class="kpi-bars">
+            <div class="kpi-bar-row"><div class="kpi-bar-label" style="color:var(--accent)">完成</div><div class="kpi-bar-wrap"><div class="kpi-bar-fill" style="width:${pct}%;background:var(--accent)"></div></div></div>
+            ${mod.length?`<div class="kpi-bar-row"><div class="kpi-bar-label" style="color:#E24B4A">逾期</div><div class="kpi-bar-wrap"><div class="kpi-bar-fill" style="width:${mine.length?Math.round(mod.length/mine.length*100):0}%;background:#E24B4A"></div></div></div>`:''}
+          </div>
+          <div class="kpi-stats"><div class="kpi-stat">完成率 <strong>${pct}%</strong></div><div class="kpi-stat">完成 <strong>${mdone.length}</strong>/${mine.length}</div>${mod.length?`<div class="kpi-stat" style="color:#E24B4A">逾期 <strong>${mod.length}</strong> 件</div>`:''}</div>
+        </div>`;
+      }).join('')
+    :'<div style="font-size:13px;color:var(--muted)">尚未設定人員</div>';
+
+  // overdue detail
+  const od=all.filter(t=>t.status!=='done'&&t.date&&daysLeft(t.date)<0).sort((a,b)=>daysLeft(a.date)-daysLeft(b.date));
+  document.getElementById('kpiOverdueTable').innerHTML=od.length
+    ?`<table class="overdue-table" style="width:100%"><tr><th>任務名稱</th><th>類型</th><th>門市</th><th>指派人員</th><th>截止日</th><th>逾期天數</th></tr>`
+      +od.map(t=>{const tg=getTag(t.tag);return `<tr style="cursor:pointer" onclick="openEditModal(${t.id})"><td>${t.title}</td><td><span style="background:${tg.bg};color:${tg.c};font-size:11px;padding:1px 7px;border-radius:99px">${tg.label}</span></td><td style="font-size:12px">${t.store||'—'}</td><td>${t.assignee||'—'}</td><td>${t.date}</td><td class="od-days">${Math.abs(daysLeft(t.date))}天</td></tr>`;}).join('')+'</table>'
+    :'<div style="font-size:13px;color:var(--muted)">🎉 目前沒有逾期任務！</div>';
+
+  renderStorePlatformList('adminStorePlatform');
+}
+
+/* ── CALENDAR ── */
+function calRender(){
+  const y=calDate.getFullYear(),m=calDate.getMonth();
+  document.getElementById('calMonthLabel').textContent=`${y}年${m+1}月`;
+  document.getElementById('calHTitle').textContent=`${m+1}月`;
+  const first=new Date(y,m,1).getDay();
+  const offset=(first===0)?6:first-1;
+  const days=new Date(y,m+1,0).getDate();
+  const today=new Date(); today.setHours(0,0,0,0);
+  const taskDates=new Set(tasks.filter(t=>t.date&&t.status!=='done').map(t=>t.date));
+  let html=['一','二','三','四','五','六','日'].map(d=>`<div class="cal-dh">${d}</div>`).join('');
+  for(let i=0;i<offset;i++) html+=`<div></div>`;
+  for(let d=1;d<=days;d++){
+    const date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday=new Date(y,m,d).getTime()===today.getTime();
+    const hasTk=taskDates.has(date);
+    const isSel=calSelDate===date;
+    html+=`<div class="cal-d ${isToday?'today':''} ${hasTk&&!isToday?'has-task':''} ${isSel&&!isToday?'sel':''}" onclick="calSelectDate('${date}')">${d}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML=html;
+}
+window.calPrev=()=>{calDate.setMonth(calDate.getMonth()-1);calRender();};
+window.calNext=()=>{calDate.setMonth(calDate.getMonth()+1);calRender();};
+window.calSelectDate=d=>{calSelDate=calSelDate===d?null:d;calRender();};
+window.toggleCal=()=>{calCollapsed=!calCollapsed;document.getElementById('calWidget').classList.toggle('cal-collapsed',calCollapsed);};
+
+/* ── MISC ── */
+window.closeOv = id=>document.getElementById(id).classList.remove('open');
+window.openOv  = id=>document.getElementById(id).classList.add('open');
+window.showToast = msg=>{const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);};
+
+/* ── STICKY NOTES ── */
+const SC = ['sy','sp','sm','sl','so'];
+const SH = ['#FFF9C4','#FFD6E7','#C8F7E4','#E2D9F3','#FFE5D0'];
+let selSC = 0;
+let stickies = {};
+let stickyRenderIdx = 0;
+window.stickyUserMoved = {};
+
+function buildStickyColorRow() {
+  document.getElementById('stickyColorRow').innerHTML = SC.map((c,i) =>
+    `<div class="scb ${i===selSC?'sel':''}" data-si="${i}" style="background:${SH[i]}"></div>`
+  ).join('');
+}
+document.addEventListener('click', e => {
+  const sb = e.target.closest('.scb');
+  if (sb && sb.dataset.si !== undefined) { selSC=parseInt(sb.dataset.si); buildStickyColorRow(); }
+});
+
+function buildStickyAuthorSelect() {
+  const sel = document.getElementById('stickyAuthorSel');
+  if (!sel) return;
+  sel.innerHTML = `<option value="">— 選擇名字 —</option>` + members.map(m=>`<option value="${m}">${m}</option>`).join('');
+}
+
+window.toggleCompose = () => {
+  const c = document.getElementById('stickyCompose');
+  c.classList.toggle('open');
+  if (c.classList.contains('open')) {
+    document.getElementById('stickyInbox').classList.remove('open');
+    document.getElementById('stickyText').focus();
+    buildStickyAuthorSelect();
+  }
+};
+
+window.toggleInbox = () => {
+  const inbox = document.getElementById('stickyInbox');
+  inbox.classList.toggle('open');
+  if (inbox.classList.contains('open')) {
+    document.getElementById('stickyCompose').classList.remove('open');
+    renderInbox();
+  }
+};
+
+window.postSticky = async () => {
+  const text = document.getElementById('stickyText').value.trim();
+  if (!text) { showToast('請填寫便利貼內容'); return; }
+  const author = document.getElementById('stickyAuthorSel').value || '匿名';
+  const newRef = push(teamRef('stickies'));
+  const data = { text, color: SC[selSC], author, createdAt: Date.now(), hidden: false };
+  await set(newRef, data);
+  document.getElementById('stickyText').value = '';
+  document.getElementById('stickyCompose').classList.remove('open');
+  showToast('便利貼已貼上');
+};
+
+function listenStickies() {
+  onValue(teamRef('stickies'), snap => {
+    stickies = snap.val() || {};
+    stickyRenderIdx = 0;
+    const layer = document.getElementById('stickyLayer');
+    if (layer) layer.innerHTML = '';
+    window.stickyUserMoved = {};
+    Object.entries(stickies)
+      .filter(([,s]) => !s.hidden)
+      .sort(([,a],[,b]) => a.createdAt - b.createdAt)
+      .forEach(([id, s]) => renderStickyEl(id, s));
+    updateStickyCount();
+    renderInbox();
+  }, () => {});
+}
+
+function updateStickyCount() {
+  const n = Object.values(stickies).filter(s=>!s.hidden).length;
+  const el = document.getElementById('stickyCount');
+  if (el) el.textContent = n;
+}
+
+function renderStickyEl(id, s) {
+  const layer = document.getElementById('stickyLayer');
+  if (!layer || document.getElementById('sf-'+id)) return;
+  const el = document.createElement('div');
+  el.className = 'sticky-float ' + (s.color || 'sy');
+  el.id = 'sf-' + id;
+  const pos = getStickyPos(stickyRenderIdx++);
+  el.style.left = pos.x + 'px';
+  el.style.top  = pos.y + 'px';
+  el.style.zIndex = 51;
+  const timeStr = new Date(s.createdAt).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  el.innerHTML = `<div class="sf-header"><span class="sf-author">${s.author||'匿名'}</span><button class="sf-close" onclick="hideSticky('${id}')">×</button></div><div class="sf-body">${s.text.replace(/\n/g,'<br>')}</div><div class="sf-time">${timeStr}</div>`;
+  makeDraggable(el, id);
+  layer.appendChild(el);
+}
+
+function getStickyPos(idx) {
+  return { x: 28, y: 100 + idx * 185 };
+}
+
+function makeDraggable(el, id) {
+  let startX, startY, startL, startT, moved = false;
+  el.addEventListener('mousedown', e => {
+    if (e.target.classList.contains('sf-close')) return;
+    startX = e.clientX; startY = e.clientY;
+    startL = parseInt(el.style.left)||0; startT = parseInt(el.style.top)||0;
+    moved = false;
+    const onMove = ev => {
+      const dx = ev.clientX-startX, dy = ev.clientY-startY;
+      if (Math.abs(dx)>3 || Math.abs(dy)>3) moved = true;
+      el.style.left = (startL+dx) + 'px';
+      el.style.top  = (startT+dy) + 'px';
+      window.stickyUserMoved[id] = true;
+    };
+    const onUp = () => { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+}
+
+window.hideSticky = async id => {
+  await fbUpdate(DB_ROOT+'/stickies/'+id, {hidden:true});
+  const el = document.getElementById('sf-'+id);
+  if (el) el.remove();
+  updateStickyCount();
+};
+
+window.deleteSticky = async id => {
+  await fbRemove(DB_ROOT+'/stickies/'+id);
+  const el = document.getElementById('sf-'+id);
+  if (el) el.remove();
+};
+
+function renderInbox() {
+  const list = document.getElementById('inboxList');
+  if (!list) return;
+  const all = Object.entries(stickies).sort(([,a],[,b]) => b.createdAt - a.createdAt);
+  if (!all.length) { list.innerHTML = '<div class="sib-empty" style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0">還沒有便利貼</div>'; return; }
+  list.innerHTML = all.map(([id,s]) => {
+    const timeStr = new Date(s.createdAt).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<div class="sib-item ${s.color||'sy'}" style="${s.hidden?'opacity:.5':''}">
+      <div class="sib-auth">${s.author||'匿名'} ${s.hidden?'<span style="font-size:10px;opacity:.5">（已隱藏）</span>':''}</div>
+      <div class="sib-text">${s.text.replace(/\n/g,'<br>')}</div>
+      <div class="sib-time">${timeStr}</div>
+      <div class="sib-act">
+        ${s.hidden?`<button onclick="restoreSticky('${id}')">📌 釘回</button>`:`<button onclick="hideSticky('${id}')">隱藏</button>`}
+        <button onclick="deleteSticky('${id}')">🗑 刪除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.restoreSticky = async id => {
+  await fbUpdate(DB_ROOT+'/stickies/'+id, {hidden:false});
+};
+
+/* ── INIT ── */
+async function initApp(){
+  const savedTheme=localStorage.getItem('vvd_store_theme')||'light';
+  setTheme(savedTheme);
+  try{
+    await loadConfig();
+    listenTasks();
+    await new Promise(r=>setTimeout(r,600));
+  }catch(e){
+    showToast('連線失敗，請檢查網路');
+  }
+  document.getElementById('mainPage').classList.add('active');
+  document.getElementById('stickyPanel').style.display = 'flex';
+  buildStickyColorRow();
+  buildStickyAuthorSelect();
+  listenStickies();
+  populateTagSelect(); populateAssigneeSelect(); populateStoreSelect();
+  renderFilterBar('filterBar'); renderFilterBar('filterBarKanban'); renderFilterBar('filterBarList');
+  renderCountdowns(); calRender(); renderDashboard();
+  document.getElementById('syncDot').className='sync-dot online';
+  document.getElementById('syncText').textContent='已連線 Firebase';
+  document.getElementById('syncStatus').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('syncStatus').classList.add('hidden'),3000);
+}
+
+// Check saved auth
+if(localStorage.getItem('vvd_store_auth')==='1'||sessionStorage.getItem('vvd_store_auth')==='1'){
+  document.getElementById('loginScreen').style.display='none';
+  initApp();
+}
+</script>
+</body>
+</html>
