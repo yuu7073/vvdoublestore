@@ -388,11 +388,6 @@ input:checked+.slider:before{transform:translateX(18px);}
         <button class="btn-s" onclick="addTagFromAdmin()" style="font-size:12px;padding:6px 14px">新增標籤</button>
       </div>
       <div class="admin-card">
-        <h3>✅ 整體完成率</h3>
-        <div class="ring-wrap" id="completionRing" style="margin-top:8px"></div>
-        <div style="margin-top:10px;font-size:11px;color:var(--muted);line-height:1.8" id="completionDetail"></div>
-      </div>
-      <div class="admin-card">
         <h3>📊 指派人員工作量</h3>
         <div id="workloadChart"></div>
       </div>
@@ -547,11 +542,11 @@ let perms = {cd:true};
 let members = ['Q萱','VVN','跨部門協作'];
 let selTagColor = 0;
 let tags = [
-  {id:'display',label:'陳列布置',bg:'#FBEAF0',c:'#993556',locked:true},
-  {id:'stock',  label:'庫存補貨',bg:'#E1F5EE',c:'#0F6E56',locked:true},
-  {id:'event',  label:'門市活動',bg:'#FAEEDA',c:'#854F0B',locked:true},
-  {id:'special',label:'特殊專案',bg:'#EEEDFE',c:'#3C3489',locked:true},
-  {id:'other',  label:'其他',    bg:'#E6F1FB',c:'#185FA5',locked:true},
+  {id:'display',label:'陳列布置',bg:'#FBEAF0',c:'#993556',locked:false},
+  {id:'stock',  label:'庫存補貨',bg:'#E1F5EE',c:'#0F6E56',locked:false},
+  {id:'event',  label:'門市活動',bg:'#FAEEDA',c:'#854F0B',locked:false},
+  {id:'special',label:'特殊專案',bg:'#EEEDFE',c:'#3C3489',locked:false},
+  {id:'other',  label:'其他',    bg:'#E6F1FB',c:'#185FA5',locked:false},
 ];
 let tasks=[], nextId=1, currentFilter='all', currentStoreFilter='all', editingId=null;
 let countdowns=[], nextCdId=1;
@@ -1053,25 +1048,8 @@ function renderWorkload(){
 }
 
 function renderAdminKPI(){
-  const all=tasks,done=all.filter(t=>t.status==='done');
-  const wip=all.filter(t=>t.status==='wip');
+  const all=tasks;
   const overdue=all.filter(t=>t.status!=='done'&&t.date&&daysLeft(t.date)<0);
-  const completionPct=all.length?Math.round(done.length/all.length*100):0;
-  const urgent=all.filter(t=>t.priority==='high'&&t.status!=='done');
-  const r=36,circ=2*Math.PI*r,offset=circ*(1-completionPct/100);
-  const ringEl=document.getElementById('completionRing');
-  if(ringEl) ringEl.innerHTML=`
-    <svg width="90" height="90" viewBox="0 0 90 90" style="flex-shrink:0">
-      <circle cx="45" cy="45" r="${r}" fill="none" stroke="var(--border)" stroke-width="8"/>
-      <circle cx="45" cy="45" r="${r}" fill="none" stroke="var(--accent)" stroke-width="8"
-        stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"
-        transform="rotate(-90 45 45)" style="transition:stroke-dashoffset .6s ease"/>
-      <text x="45" y="50" text-anchor="middle" font-size="16" font-weight="700" fill="var(--text)">${completionPct}%</text>
-    </svg>
-    <div style="margin-left:4px">
-      <div style="font-size:14px;font-weight:600">完成 ${done.length} / ${all.length} 件</div>
-      <div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.8">進行中 ${wip.length} 件<br>逾期未完成 <strong style="color:#E24B4A">${overdue.length}</strong> 件<br>高優先度未完成 <strong style="color:var(--accent)">${urgent.length}</strong> 件</div>
-    </div>`;
 
   // KPI member
   document.getElementById('kpiMemberTable').innerHTML=members.length
